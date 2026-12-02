@@ -91,7 +91,8 @@ EOF
 ```
 
 6. Run `git status` to verify success. Do not push, tag, amend, or rewrite
-   history.
+   history unless the user explicitly requests it; an explicit request
+   authorizes the operation.
 
 ## Output Format
 

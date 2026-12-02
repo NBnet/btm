@@ -10,7 +10,8 @@ this file. Read invocation arguments from the user prompt.
 
 High-signal review. Code is read-only; `docs/audit.md` is the only write
 allowed. A standalone review ends with findings and registry changes; it
-does not commit, push, or deploy, and does not authorize code repairs.
+does not commit, push, or deploy unless the user explicitly requests it, and
+does not authorize code repairs.
 Use [x-fix](../x-fix/SKILL.md) to resolve recorded findings,
 [x-commit](../x-commit/SKILL.md) for self-reviewing commits, and
 [x-overhaul](../x-overhaul/SKILL.md) for the full review-fix-commit pipeline.

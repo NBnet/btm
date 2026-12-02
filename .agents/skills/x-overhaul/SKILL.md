@@ -35,7 +35,8 @@ self-review and commit phases:
    commit per that skill.
 3. Iterate until `docs/audit.md` has zero open entries (or only Won't Fix).
 
-Do not push, tag, amend, or rewrite history.
+Do not push, tag, amend, or rewrite history unless the user explicitly
+requests it; an explicit request authorizes the operation.
 
 ## Output Format
 

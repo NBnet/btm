@@ -9,8 +9,8 @@ Resolve repository paths from the Git root; Markdown links are relative to
 this file. Read invocation arguments from the user prompt.
 
 This explicit invocation authorizes reviewing the uncommitted diff, fixing
-findings, and creating one local commit. It does not authorize pushing,
-tagging, or modifying other repositories.
+findings, and creating one local commit. Pushing, tagging, amending, rebasing,
+or modifying other repositories requires the user's explicit request.
 
 ## Setup
 
@@ -92,7 +92,8 @@ EOF
 
 5. Run `git status` to verify the commit succeeded.
 
-Do not push, tag, amend, or rewrite history.
+Do not push, tag, amend, or rewrite history unless the user explicitly
+requests it; an explicit request authorizes the operation.
 
 ## Output Format
 
