@@ -16,19 +16,12 @@ not implicitly authorize commits:
   `all`. Reports verified findings in the response.
 - `$x-fix`: resolve the `docs/audit.md` backlog, self-review, and commit.
 - `$x-commit`: validate and locally commit the intended changes.
-  When the selected changes include a Rust source file (`*.rs`), increment the
-  patch component of `[package].version` in the root `Cargo.toml` once.
-  Documentation-only commits keep the current version.
+  Apply the [Rust patch version rule](.agents/skill-rules/x-commit.md).
 - `$x-overhaul`: reconcile docs, review the scope, fix, and commit in one run.
 - `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); no commit.
 - `$x-tidy-code`: merge duplicated and redundant code into its owner without changing behavior (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); no commit.
 
-Shared guides live under [docs/ai/](docs/ai/):
-`technical-patterns.md` (cataloged snapshot-management bug patterns),
-`review-core.md` (systematic review methodology),
-`false-positive-guide.md` (rules for filtering spurious findings), and
-`patterns/` (per-subsystem review guides for the public API, drivers, and
-the daemon/CLI).
+See the [repository review rules](.agents/skill-rules/x-review.md) for subsystem checks.
 
 ## Layout
 
