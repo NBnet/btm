@@ -13,11 +13,15 @@ This file is the shared agent entrypoint. Reusable workflows live in
 not implicitly authorize commits:
 
 - `$x-review`: deep regression review of a diff, N commits, a hash/range, or
-  `all`. Updates [docs/audit.md](docs/audit.md); does not commit.
+  `all`. Reports verified findings in the response.
 - `$x-fix`: resolve the `docs/audit.md` backlog, self-review, and commit.
-- `$x-commit`: self-review uncommitted changes, fix, format, bump the patch
-  version, and commit.
-- `$x-overhaul`: full codebase audit → fix → commit pipeline.
+- `$x-commit`: validate and locally commit the intended changes.
+  When the selected changes include a Rust source file (`*.rs`), increment the
+  patch component of `[package].version` in the root `Cargo.toml` once.
+  Documentation-only commits keep the current version.
+- `$x-overhaul`: reconcile docs, review the scope, fix, and commit in one run.
+- `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); no commit.
+- `$x-tidy-code`: merge duplicated and redundant code into its owner without changing behavior (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); no commit.
 
 Shared guides live under [docs/ai/](docs/ai/):
 `technical-patterns.md` (cataloged snapshot-management bug patterns),

@@ -1,190 +1,44 @@
 ---
 name: x-review
-description: Review a btm diff, commit range, or the full codebase for shell safety, snapshot identity, destructive rollback, and retention defects, updating docs/audit.md only. Use only when the user explicitly invokes $x-review, or as the review phase of $x-overhaul.
+description: Inspect a selected Git scope and report evidence-backed defects. Use only when the user explicitly invokes $x-review.
 ---
 
-# BTM Deep Regression Review
+# Review a change
 
-Resolve repository paths from the Git root; Markdown links are relative to
-this file. Read invocation arguments from the user prompt.
+Return findings in the response. Keep the checkout, index, refs and audit registry
+read-only. If verification needs to generate files, use a disposable snapshot.
 
-High-signal review. Code is read-only; `docs/audit.md` is the only write
-allowed. A standalone review ends with findings and registry changes; it
-does not commit, push, or deploy unless the user explicitly requests it, and
-does not authorize code repairs.
-Use [x-fix](../x-fix/SKILL.md) to resolve recorded findings,
-[x-commit](../x-commit/SKILL.md) for self-reviewing commits, and
-[x-overhaul](../x-overhaul/SKILL.md) for the full review-fix-commit pipeline.
+## Select the scope
 
-## Setup
+Accept at most one scope argument. Reject options, invalid revisions and counts
+outside the available first-parent history. Record the starting HEAD and Git status.
 
-Read first:
-[technical-patterns.md](../../../docs/ai/technical-patterns.md),
-[review-core.md](../../../docs/ai/review-core.md), and
-[false-positive-guide.md](../../../docs/ai/false-positive-guide.md).
-For each affected subsystem, map changed files to the table below and read
-the matching guide under [patterns/](../../../docs/ai/patterns/).
+| Scope | Snapshot and comparison |
+|---|---|
+| Omitted or one revision | Compare the commit with its first parent, using the empty tree for a root commit. |
+| Positive integer N | Select the last N commits on the first-parent chain. Compare HEAD with the first parent of the oldest selected commit, or the empty tree if that commit is the root. |
+| A..B | Inspect the endpoint diff and use the range log for context. |
+| staged | Inspect the index diff. Read full files and verify callers and tests from the index snapshot. |
+| worktree | Inspect the diff against HEAD and the intended untracked files. |
+| all | Inventory tracked paths and inspect their current working-tree contents, accounting for pending deletions. |
 
-| Path | Subsystem | Guide |
-|------|-----------|-------|
-| `src/lib.rs` | public API | `api.md` |
-| `src/driver/mod.rs`, `src/driver/zfs.rs`, `src/driver/btrfs.rs`, `src/driver/external.rs` | drivers and retention | `driver.md` |
-| `src/api/`, `src/bins/btm.rs` | daemon and CLI | `cli.md` |
+Resolve revisions as commits with `git rev-parse --verify --end-of-options`
+and a quoted commit expression. Use the repository's scope conventions for
+ambiguous numeric names. For a count, `git rev-list --first-parent --count HEAD`
+gives the available history. Use `HEAD~N` only when that count exceeds N.
+For a historical selection, distinguish a still-present regression from one
+already repaired at HEAD.
 
-## Input
+## Review and report
 
-Accept at most one review scope supplied in the user's request:
+Read the owning contracts, implementations, callers and tests in the selected
+snapshot. Check reachable boundary and failure paths, concurrency and public
+or persisted compatibility where relevant. Test each candidate against existing
+guards and caller obligations. For a full review, track coverage and identify
+any gaps.
 
-| Input | Scope | How |
-|-------|-------|-----|
-| *(empty)* | Latest commit | `git diff HEAD~1`, `git log -1` |
-| `N` (integer) | Last N commits | `git diff HEAD~N`, `git log -N --oneline` |
-| `all` | Full codebase audit | Full Audit Protocol below |
-| `<commit hash>` | Specific commit | `git diff <hash>~1 <hash>` |
-| `<hash1>..<hash2>` | Commit range | `git diff <hash1> <hash2>` |
-
-For diff-based scopes, proceed to the Execution Protocol. For `all`, use the
-Full Audit Protocol. Reject anything else; never guess a scope.
-
-## Execution Protocol
-
-### 1. Context & Classification
-
-1. Record a worktree baseline (`git status --short`, `git rev-parse HEAD`).
-2. Read the full diff; identify ALL affected subsystems via the table above.
-3. Read the corresponding pattern guide for each affected subsystem.
-4. Classify each change per the review-core methodology (shell safety,
-   rollback ordering, snapshot identity, retention, durability, platform).
-
-### 2. Deep Regression Analysis
-
-For each HIGH or CRITICAL classified change:
-
-- Read at least 50 lines of surrounding context.
-- Trace every caller of a changed command builder or operation.
-- Check the invariants in `review-core.md`.
-- Boundary conditions: empty snapshot list, `itv = 1`, `cap < STEP_CNT`,
-  negative CLI id, duplicate index, missing btrfs source snapshot, volume
-  names that contain shell metacharacters.
-- Failure paths: does a failed destroy on explicit clean return `Err`? Does
-  a btrfs rollback abort before deleting the live subvolume?
-
-Cross-reference every candidate with `technical-patterns.md` and try to
-refute it with `false-positive-guide.md`; keep only concrete evidence.
-
-### 3. Cross-Cutting Analysis
-
-- Crash window: `kill -9` during the btrfs temp swap, or between `syncfs`
-  and snapshot creation.
-- Platform: non-Linux `snapshot()` stays a no-op; destructive operations
-  still fail. `External` never builds a local zfs/btrfs mutation.
-- API compatibility: public `BtmCfg` defaults, `Ok`/`Err` of each mode, and
-  the meaning of a negative CLI snapshot id.
-
-### 4. Code Style Enforcement
-
-- No lint suppression (`#[allow(...)]` is forbidden).
-- No new `unsafe`. The crate has none.
-- `#![deny(missing_docs)]` covers new public items.
-- Doc-code alignment: if public behavior, command strings, or subsystem
-  paths change, verify `AGENTS.md`, `README.md`, `docs/ai/review-core.md`,
-  this skill's full-audit table, `docs/ai/patterns/`, doc comments, and
-  the crate-level docs.
-
-### 5. Unsafe Code Audit
-
-There is no `unsafe` in this repository. A new `unsafe` block is a finding
-until it has a `SAFETY` comment and a reason that safe Rust cannot express.
-
-### 6. Audit Registry (docs/audit.md)
-
-1. Read `docs/audit.md` (create if absent).
-2. **Prune**: verify each `## Open` entry against the current codebase;
-   remove entries that are 100% fixed.
-3. **Merge**: add new findings under `## Open`, deduplicating against
-   existing entries, sorted CRITICAL → HIGH → MEDIUM → LOW.
-4. **Preserve**: leave all `## Won't Fix` entries untouched.
-
-File format:
-
-```markdown
-# Audit Findings
-
-> Auto-managed by $x-review and $x-fix.
-
-## Open
-
-### [SEVERITY] subsystem: one-line summary
-- **Where**: file:line_range
-- **What**: description
-- **Why**: invariant/pattern violated
-- **Suggested fix**: how to fix
-
----
-
-## Won't Fix
-
-### [SEVERITY] subsystem: one-line summary
-- **Where**: file:line_range
-- **What**: description
-- **Reason**: why this cannot or should not be fixed
-```
-
-## Output Format
-
-```
-## Review Summary
-
-**Commit**: <hash> <subject>
-**Subsystems**: <list>
-**Risk Level**: CRITICAL / HIGH / MEDIUM / LOW
-
-## Findings
-
-### [SEVERITY] subsystem: one-line summary
-
-**Where**: file:line_range
-**What**: Description
-**Why**: Invariant/pattern violated (cite technical-patterns.md)
-**Fix**: Suggested fix
-
-## No Issues Found
-
-(list areas checked)
-```
-
----
-
-## Full Audit Protocol (`all` scope)
-
-Audit all source files, not just uncommitted changes (~1.4K LOC including
-tests). Partition the repository by subsystem; if delegation is available
-and authorized, launch one read-only reviewer per subsystem group and keep
-ownership disjoint.
-
-| Subsystem | Paths | Pattern Guide |
-|-----------|-------|---------------|
-| public API | `src/lib.rs` | `api.md` |
-| drivers and retention | `src/driver/` | `driver.md` |
-| daemon and CLI | `src/api/`, `src/bins/btm.rs` | `cli.md` |
-
-Each reviewer reads all source files in its group, loads the pattern guide,
-and performs deep analysis (invariants, boundary conditions, failure paths,
-command strings). Aggregate and deduplicate findings, then update
-`docs/audit.md` per the Audit Registry step.
-
-Report:
-
-```
-## Full Audit Report
-
-**Scope**: All sources (~1.4K LOC including tests)
-**Subsystems Audited**: <list>
-**Total Findings**: N (X critical, Y high, Z medium, W low)
-
-## Findings
-(sorted by severity, grouped by subsystem)
-
-## Clean Areas
-(subsystems with no findings — list what was checked)
-```
+Group findings by root cause and order them by impact. Give the location, the
+trigger, the observed or traced outcome, and the evidence that distinguishes
+it from correct behavior. Reference existing audit IDs when applicable.
+Report the scope, checks performed and remaining limits, including when no
+confirmed findings remain.

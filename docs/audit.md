@@ -1,6 +1,6 @@
 # Audit Findings
 
-> Auto-managed by $x-review and $x-fix.
+> Maintained by $x-fix, $x-commit and $x-overhaul.
 
 ## Open
 
