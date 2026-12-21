@@ -12,7 +12,7 @@ This file is the shared agent entrypoint. Reusable workflows live in
 `.agents/skills/` and require explicit invocation; ordinary requests do
 not implicitly authorize commits:
 
-- `$x-review`: compose `$x-review-audit` → `$x-review-record` over the uncommitted changes (`git diff HEAD`), `N` (`git diff HEAD~N`), or
+- `$x-review`: compose `$x-review-audit` → `$x-review-record` over the uncommitted changes (`git diff HEAD`), `N` (`git diff HEAD~N`), a commit sha (`git diff <sha>`), or
   `all` (audit, then persist the findings in one registry-only local commit).
 - `$x-review-audit`: vertical category-by-category review (security last); strictly read-only, reports structured findings.
 - `$x-review-record`: persist review findings and dispositions into [docs/audit.md](docs/audit.md) as one registry-only local commit.
