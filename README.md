@@ -7,13 +7,13 @@
 
 Blockchain Time Machine.
 
-**NOTE: BTM is designed for Linux.** Off Linux the library still compiles. `BtmCfg::snapshot()` validates, warns once, and returns `Ok(())`. `rollback`, `list_snapshots`, and `clean_snapshots` are not platform-gated: ZFS and Btrfs still shell out, and `External` returns an error for those three. The `btm` binary on a non-Linux host prints a warning and exits 0. It does not run those commands.
+**NOTE: BTM is designed for Linux.** Off Linux the library still compiles. `BtmCfg::snapshot()` validates, warns once, and returns `Ok(())`. `rollback`, `get_sorted_snapshots` (delegated by `list_snapshots`), and `clean_snapshots` are not platform-gated: ZFS and Btrfs still shell out, and `External` returns an error for those operations. The `btm` binary on a non-Linux host prints a warning and exits 0. It does not run those commands.
 
 BTM is an incremental data backup mechanism that does not require downtime.
 
 ## What's new in v3.0.0
 
-- `snapshot()` prefers a scoped `syncfs`. ZFS falls back to a global `sync` when the mountpoint is missing or `syncfs` fails. Btrfs falls back when `syncfs` on the volume path fails. `External` always uses the global `sync` before the daemon snapshots
+- `snapshot()` prefers a scoped `syncfs`. ZFS falls back to a global `sync` when the mountpoint lookup fails, is not an absolute path, or `syncfs` fails. Btrfs falls back when `syncfs` on the volume path fails. `External` always uses the global `sync` before the daemon snapshots
 - snapshot listings are parsed strictly (`<volume>@<all-digits>`): manual snapshots, child datasets, and sibling subvolumes are never counted, cleaned, or rolled back
 - `SnapMode::guess()` is read-only — the target volume is no longer created as a side effect of probing
 - the crate compiles on non-Linux platforms (`snapshot()` is a no-op there). Rollback, list, and clean still shell out. The daemon/UAU API remains Linux-only
@@ -129,7 +129,7 @@ cd /tmp/
 tar -xpf btm_package.tar.gz
 cd btm_package
 
-su # swith your user account to 'root'
+su # switch your user account to 'root'
 
 ./install.sh \
         --snapshot-itv=4 \
