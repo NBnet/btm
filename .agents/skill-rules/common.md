@@ -1,7 +1,7 @@
 # btm validation and commits
 
 For a review, a repair, or validation before a commit, apply the
-[repository review checks](x-review.md) to the affected paths.
+[repository review checks](x-review-audit.md) to the affected paths.
 
 ## Repair and commit validation
 

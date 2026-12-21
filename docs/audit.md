@@ -1,6 +1,6 @@
 # Audit Findings
 
-> Maintained by `$x-record` and `$x-fix` (and `$x-overhaul` through them).
+> Maintained by `$x-review-record` and `$x-fix` (and `$x-overhaul` through them).
 > Entry format and severities: [review methodology](ai/review-core.md#phase-5-reporting).
 
 ## Open

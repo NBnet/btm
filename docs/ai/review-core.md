@@ -149,7 +149,7 @@ Violations are LOW:
 - No new `unsafe`.
 - `#![deny(missing_docs)]` on public items.
 - Doc-code alignment: `AGENTS.md`, `README.md`, `docs/ai/review-core.md`,
-  `.agents/skill-rules/x-review.md`, and `docs/ai/patterns/`.
+  `.agents/skill-rules/x-review-audit.md`, and `docs/ai/patterns/`.
 
 ## Phase 5: Reporting
 
