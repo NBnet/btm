@@ -18,7 +18,7 @@ not implicitly authorize commits:
 - `$x-fix`: resolve the `docs/audit.md` backlog vertically by category, one validated local commit per root cause.
 - `$x-commit`: validate and locally commit intended changes one coherent root-cause unit at a time.
   Apply the [Rust patch version rule](.agents/skill-rules/x-commit.md).
-- `$x-overhaul`: audit and repair one scope vertically by category (security last) in atomic local commits.
+- `$x-overhaul`: compose `$x-tidy-docs` → `$x-review` → `$x-fix` → `$x-commit` over one scope under a single ledger.
 - `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources vertically by owning topic, creating an atomic local commit per validated unit (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); versions unchanged.
 - `$x-tidy-code`: merge duplicated and redundant code into its owner cluster by cluster without changing behavior, creating an atomic local commit per validated cluster (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); versions unchanged.
 
