@@ -18,9 +18,8 @@ not implicitly authorize commits:
 - `$x-fix`: resolve findings and atomically commit each validated root cause or owned unit vertically by category.
 - `$x-bump-version`: check version-bump eligibility and create at most one local bump commit.
   Apply the [Rust patch version rule](.agents/skill-rules/x-bump-version.md).
-- `$x-overhaul`: compose `$x-tidy-docs` → `$x-review` → `$x-fix` → `$x-bump-version` over one scope under a single ledger.
-- `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources vertically by owning topic, creating an atomic local commit per validated unit (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); versions unchanged.
-- `$x-tidy-code`: merge duplicated and redundant code into its owner cluster by cluster without changing behavior, creating an atomic local commit per validated cluster (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); versions unchanged.
+- `$x-overhaul`: compose `$x-tidy` → `$x-review` → `$x-fix` → `$x-bump-version` over one scope under a single ledger.
+- `$x-tidy`: conservatively reconcile verified docs and provably safe code duplicates, creating an atomic local commit per validated topic or cluster (see [.agents/skills/x-tidy](.agents/skills/x-tidy/SKILL.md)); versions unchanged.
 
 See the [repository review rules](.agents/skill-rules/x-review.md) for subsystem checks.
 
