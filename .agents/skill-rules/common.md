@@ -13,4 +13,4 @@ Run formatters on an isolated candidate when they could rewrite unrelated files.
 
 Use the repository's commit style and omit co-author trailers.
 Apply the [patch version rule](x-bump-version.md) during `$x-bump-version`
-(standalone or Phase 4 of `$x-overhaul`).
+(standalone or Phase 5 of `$x-overhaul`).

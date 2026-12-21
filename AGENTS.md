@@ -13,12 +13,12 @@ This file is the shared agent entrypoint. Reusable workflows live in
 not implicitly authorize commits:
 
 - `$x-review`: vertical category-by-category review (security last) of a revision, N commits, `A..B`,
-  `staged`, `worktree`, or `all`. Updates [docs/audit.md](docs/audit.md)
-  incrementally and summarizes changes in the response; does not commit.
+  `staged`, `worktree`, or `all`. Strictly read-only; reports structured findings.
+- `$x-record`: persist review findings and dispositions into [docs/audit.md](docs/audit.md) as one registry-only local commit.
 - `$x-fix`: resolve findings and atomically commit each validated root cause or owned unit vertically by category.
 - `$x-bump-version`: check version-bump eligibility and create at most one local bump commit.
   Apply the [Rust patch version rule](.agents/skill-rules/x-bump-version.md).
-- `$x-overhaul`: compose `$x-tidy` → `$x-review` → `$x-fix` → `$x-bump-version` over one scope under a single ledger.
+- `$x-overhaul`: compose `$x-tidy` → `$x-review` → `$x-fix` → `$x-record` → `$x-bump-version` over one scope under a single ledger.
 - `$x-tidy`: conservatively reconcile verified docs and provably safe code duplicates, creating an atomic local commit per validated topic or cluster (see [.agents/skills/x-tidy](.agents/skills/x-tidy/SKILL.md)); versions unchanged.
 
 See the [repository review rules](.agents/skill-rules/x-review.md) for subsystem checks.
