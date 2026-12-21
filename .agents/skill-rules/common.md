@@ -12,6 +12,5 @@ The [project commands](../../Makefile) define the targets.
 Run formatters on an isolated candidate when they could rewrite unrelated files.
 
 Use the repository's commit style and omit co-author trailers.
-For a Rust repair committed by `$x-fix`, apply the same
-[patch version rule](x-commit.md) as for `$x-commit`. An overhaul
-owns this step once for its combined selection.
+Apply the [patch version rule](x-commit.md) during standalone `$x-commit`
+finalization (or once at the end of a composing `$x-overhaul`).
