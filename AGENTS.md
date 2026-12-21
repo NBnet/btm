@@ -12,13 +12,14 @@ This file is the shared agent entrypoint. Reusable workflows live in
 `.agents/skills/` and require explicit invocation; ordinary requests do
 not implicitly authorize commits:
 
-- `$x-review`: deep regression review of a diff, N commits, a hash/range, or
-  `all`. Reports verified findings in the response.
+- `$x-review`: deep regression review of a revision, N commits, `A..B`,
+  `staged`, `worktree`, or `all`. Updates [docs/audit.md](docs/audit.md)
+  and summarizes changes in the response; does not commit.
 - `$x-fix`: resolve the `docs/audit.md` backlog, self-review, and commit.
 - `$x-commit`: validate and locally commit the intended changes.
   Apply the [Rust patch version rule](.agents/skill-rules/x-commit.md).
 - `$x-overhaul`: reconcile docs, review the scope, fix, and commit in one run.
-- `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); no commit.
+- `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources vertically by owning topic, creating an atomic local commit per validated unit (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); versions unchanged.
 - `$x-tidy-code`: merge duplicated and redundant code into its owner without changing behavior (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); no commit.
 
 See the [repository review rules](.agents/skill-rules/x-review.md) for subsystem checks.
@@ -35,7 +36,7 @@ src/api/              # Unix-socket daemon protocol (Linux only)
 src/bins/btm.rs       # CLI: list, rollback, clean, daemon
 ```
 
-About 1.4K lines of Rust, including unit tests.
+About 1.5K lines of Rust, including unit tests.
 
 ## Build & test
 
