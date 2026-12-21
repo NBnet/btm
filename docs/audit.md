@@ -1,7 +1,7 @@
 # Audit Findings
 
 > Maintained by `$x-review`, `$x-fix`, `$x-commit` and `$x-overhaul`.
-> Entry format and severities: [project guide](../AGENTS.md).
+> Entry format and severities: [review methodology](ai/review-core.md#phase-5-reporting).
 
 ## Open
 

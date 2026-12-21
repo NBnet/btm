@@ -15,7 +15,9 @@
 - `clean --kept` sets `cap_clean_kept` and calls `clean_snapshots`.
 - `daemon` builds a `BtmCfg` from flags, rejects `SnapMode::External`,
   calls `validate_params`, and serves a Unix datagram socket.
-- The client sends a JSON `Req` and the daemon replies with `Resp`.
+- The client sends a JSON `Req` and the daemon replies with `Resp`; the
+  client ignores responses for a different `idx` until its reply arrives
+  or retries expire.
 
 ## Critical Invariants
 
@@ -48,4 +50,5 @@ The CLI starts passing negative `i128` straight into `rollback`, where
 - [ ] `$BTM_VOLUME` still fills in a missing `--volume`
 - [ ] `clean --kept` reaches `cap_clean_kept`, not `cap`
 - [ ] Daemon validates before it listens
-- [ ] Install unit and socket path still match `SERVER_US_ADDR`
+- [ ] Install unit flags still match `btm daemon`, and `client`/`server`
+      still share `SERVER_US_ADDR`

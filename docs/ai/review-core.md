@@ -22,8 +22,9 @@ Before analyzing any change, gather context:
 4. **Check call sites** — every new or changed command builder, and every
    caller of `validate_params`, `gen_snapshot`, `rollback`, and
    `clean_snapshots`.
-5. **Check tests** — `src/lib.rs` and `src/driver/mod.rs` hold the unit
-   tests for validation, command strings, and retention.
+5. **Check tests** — `src/lib.rs`, `src/driver/mod.rs`, and
+   `src/api/client/mod.rs` hold the unit tests for validation, command
+   strings, retention, and daemon client response filtering.
 
 ## Phase 2: Change Classification
 
@@ -109,7 +110,7 @@ For each HIGH or CRITICAL change:
   explicit clean.
 - Partial btrfs rollback must not leave the live subvolume deleted.
 - Batch destroy falls back per index. Count the failures; do not report
-  success when every delete failed.
+  success when any delete failed.
 - The daemon loop logs a bad datagram and keeps serving.
 
 ### 3.4 Concurrency
@@ -148,18 +149,20 @@ Violations are LOW:
 - No new `unsafe`.
 - `#![deny(missing_docs)]` on public items.
 - Doc-code alignment: `AGENTS.md`, `README.md`, `docs/ai/review-core.md`,
-  `.agents/skills/x-review/SKILL.md`, and `docs/ai/patterns/`.
+  `.agents/skill-rules/x-review.md`, and `docs/ai/patterns/`.
 
 ## Phase 5: Reporting
 
+```markdown
+### [SEVERITY] subsystem: one-line summary
+- **Where**: `file:line_range`
+- **What**: Description of the issue
+- **Why**: Invariant or pattern from `technical-patterns.md`
+- **Fix**: Suggested fix, or the question that blocks one
 ```
-[SEVERITY] subsystem: one-line summary
 
-WHERE: file:line_range
-WHAT: Description of the issue
-WHY: Invariant or pattern from technical-patterns.md
-FIX: Suggested fix, or the question that blocks one
-```
+In `docs/audit.md`, `Won't Fix` entries use `- **Reason**:` instead of
+`- **Why**:` and `- **Fix**:`.
 
 - **CRITICAL**: shell injection, live volume destroyed, wrong snapshot destroyed
 - **HIGH**: wrong retention set, snapshot skipped or duplicated, durability gap

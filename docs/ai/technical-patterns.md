@@ -11,8 +11,9 @@ or a fix.
 
 **Pattern**: A command string includes `cfg.volume` (or a mountpoint read
 back from `zfs get`) before `validate_volume` / `validate_params`.
-**Where**: `BtmCfg::snapshot`, `rollback`, `get_sorted_snapshots`,
-`clean_snapshots`; `driver::gen_snapshot`; `sync_volume`.
+**Where**: `BtmCfg::snapshot`, `rollback`, `get_sorted_snapshots`
+(delegated by `list_snapshots`), `clean_snapshots`; `SnapMode::guess`;
+`driver::gen_snapshot`; `sync_volume`.
 **Impact**: The volume is passed to `sh -c` via `ruc::cmd`. A `;`, `$()`,
 quote, or leading `-` becomes another command or a tool flag.
 **Check**: Validation runs first on every entry, including struct literals.

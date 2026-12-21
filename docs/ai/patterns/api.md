@@ -6,11 +6,12 @@
 
 ## Architecture
 - Callers build a `BtmCfg` either with `BtmCfg::new` (validates the volume
-  and guesses the mode) or with a struct literal (validation is deferred
-  until the operation).
+  and parses `Some(mode)` or guesses when `None`) or with a struct literal
+  (validation is deferred until the operation).
 - `snapshot(idx)` flushes, then dispatches to ZFS, Btrfs, or the external
   daemon.
-- `rollback`, list, and clean refuse `External`.
+- `rollback`, `get_sorted_snapshots` (and `list_snapshots`), and
+  `clean_snapshots` refuse `External`.
 - `get_cap` clamps `cap` to `CAP_MAX` (4096). `STEP_CNT` is 10.
 
 ## Critical Invariants
