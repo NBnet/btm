@@ -12,5 +12,5 @@ The [project commands](../../Makefile) define the targets.
 Run formatters on an isolated candidate when they could rewrite unrelated files.
 
 Use the repository's commit style and omit co-author trailers.
-Apply the [patch version rule](x-commit.md) during standalone `$x-commit`
-finalization (or once at the end of a composing `$x-overhaul`).
+Apply the [patch version rule](x-bump-version.md) during `$x-bump-version`
+(standalone or Phase 4 of `$x-overhaul`).

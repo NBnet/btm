@@ -15,10 +15,10 @@ not implicitly authorize commits:
 - `$x-review`: vertical category-by-category review (security last) of a revision, N commits, `A..B`,
   `staged`, `worktree`, or `all`. Updates [docs/audit.md](docs/audit.md)
   incrementally and summarizes changes in the response; does not commit.
-- `$x-fix`: resolve the `docs/audit.md` backlog vertically by category, one validated local commit per root cause.
-- `$x-commit`: validate and locally commit intended changes one coherent root-cause unit at a time.
-  Apply the [Rust patch version rule](.agents/skill-rules/x-commit.md).
-- `$x-overhaul`: compose `$x-tidy-docs` → `$x-review` → `$x-fix` → `$x-commit` over one scope under a single ledger.
+- `$x-fix`: resolve findings and atomically commit each validated root cause or owned unit vertically by category.
+- `$x-bump-version`: check version-bump eligibility and create at most one local bump commit.
+  Apply the [Rust patch version rule](.agents/skill-rules/x-bump-version.md).
+- `$x-overhaul`: compose `$x-tidy-docs` → `$x-review` → `$x-fix` → `$x-bump-version` over one scope under a single ledger.
 - `$x-tidy-docs`: reconcile documentation, examples, and skill metadata with their sources vertically by owning topic, creating an atomic local commit per validated unit (see [.agents/skills/x-tidy-docs](.agents/skills/x-tidy-docs/SKILL.md)); versions unchanged.
 - `$x-tidy-code`: merge duplicated and redundant code into its owner cluster by cluster without changing behavior, creating an atomic local commit per validated cluster (see [.agents/skills/x-tidy-code](.agents/skills/x-tidy-code/SKILL.md)); versions unchanged.
 
