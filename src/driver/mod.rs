@@ -29,22 +29,32 @@ pub(crate) trait SnapDriver {
 
     /// Destroy multiple snapshots, reporting how many deletions failed.
     /// Default implementation destroys one at a time.
-    fn destroy_snapshots(volume: &str, indexes: &[u64]) -> Result<()> {
-        let mut failed = 0usize;
-        for idx in indexes {
-            if info!(exec(&Self::destroy_cmd(volume, *idx))).is_err() {
-                failed += 1;
-            }
+    fn destroy_snapshots(volume: &str, indexes: &[u64]) -> Result<()>
+    where
+        Self: Sized,
+    {
+        deletion_result(destroy_each::<Self>(volume, indexes), indexes.len())
+    }
+}
+
+/// Destroy snapshots one command at a time, returning how many
+/// deletions failed (each failure is logged).
+fn destroy_each<D: SnapDriver>(volume: &str, indexes: &[u64]) -> usize {
+    let mut failed = 0usize;
+    for idx in indexes {
+        if info!(exec(&D::destroy_cmd(volume, *idx))).is_err() {
+            failed += 1;
         }
-        if failed == 0 {
-            Ok(())
-        } else {
-            Err(eg!(
-                "{} of {} snapshot deletions failed",
-                failed,
-                indexes.len()
-            ))
-        }
+    }
+    failed
+}
+
+/// Turn a failed-deletion count into the shared error report.
+fn deletion_result(failed: usize, total: usize) -> Result<()> {
+    if failed == 0 {
+        Ok(())
+    } else {
+        Err(eg!("{} of {} snapshot deletions failed", failed, total))
     }
 }
 
@@ -77,21 +87,9 @@ pub(crate) fn destroy_batched<D: SnapDriver>(
         if info!(exec(&batch_cmd(volume, chunk))).is_ok() {
             continue;
         }
-        for idx in chunk {
-            if info!(exec(&D::destroy_cmd(volume, *idx))).is_err() {
-                failed += 1;
-            }
-        }
+        failed += destroy_each::<D>(volume, chunk);
     }
-    if failed == 0 {
-        Ok(())
-    } else {
-        Err(eg!(
-            "{} of {} snapshot deletions failed",
-            failed,
-            indexes.len()
-        ))
-    }
+    deletion_result(failed, indexes.len())
 }
 
 /// Return `true` if the index is aligned to the snapshot interval.
