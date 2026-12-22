@@ -18,6 +18,9 @@
 - The client sends a JSON `Req` and the daemon replies with `Resp`; the
   client ignores responses for a different `idx` until its reply arrives
   or retries expire.
+- Trust model: the daemon runs on a trusted host with non-adversarial
+  local callers; the zero-config abstract Unix socket (`SERVER_US_ADDR`)
+  is chosen intentionally for simplicity and does not authenticate peers.
 
 ## Critical Invariants
 

@@ -3,8 +3,11 @@
 BTM (Blockchain Time Machine) is a Linux snapshot library and `btm` CLI for
 ZFS and Btrfs. It takes hot backups of a data volume at a monotonic index
 (block height or any dense counter), lists them, rolls back, and cleans
-them. There is no consensus engine here: the safety properties are shell
-safety, snapshot identity, destructive-rollback ordering, and retention.
+them. It aims to stay simple, practical, and efficient for normal,
+non-adversarial local usage on a trusted host — do not add defensive
+hardening against malicious local callers. Focus on correctness under
+normal operation: valid volume/command handling, snapshot identity,
+rollback ordering and cleanup, and retention.
 
 ## AI workflows
 

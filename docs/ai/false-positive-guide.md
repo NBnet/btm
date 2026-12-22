@@ -97,3 +97,14 @@ Btrfs via batched `destroy_snapshots` after the swap succeeds). Report only
 if btrfs rollback deletes the live subvolume or newer snapshots before the
 replacement swap succeeds, or if the selected target is not the one
 `rollback_target` specifies.
+
+## FP-13: Adversarial Local Callers / Over-Defensive Hardening
+
+**Pattern**: Reporting that an unprivileged or malicious local process can
+talk to the abstract Unix daemon socket, squat `SERVER_US_ADDR`, send
+forged/hostile indexes, or abuse `tools/install.sh` arguments.
+**Rule**: `btm` is designed to be simple, practical, and efficient under
+normal, non-adversarial local usage on a trusted host; defending against
+malicious local callers is explicitly out of scope. Report only defects
+that break normal, non-malicious operation (such as accidentally invalid
+paths, wrong retention/rollback behavior, or crash-recovery bugs).
