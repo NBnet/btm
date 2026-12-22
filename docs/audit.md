@@ -17,12 +17,6 @@
 - **Why**: Snapshot identity and state transitions: the two drivers give `rollback` different outcomes. Traced from the code; there is no btrfs in the test environment.
 - **Fix**: Decide whether parity is intended. If so, destroy the snapshots newer than the target after the swap succeeds, reporting failures. If not, document the btrfs semantics in `rollback` and the README, and make the "already exists" and "latest" paths account for them.
 
-### [MEDIUM] lib: `snapshot()` flushes the volume before the alignment gate, so skipped indexes still pay for it
-- **Where**: `src/lib.rs:147-165` (`snapshot`, `sync_volume`), `src/driver/mod.rs:105-115` (`gen_snapshot`)
-- **What**: `sync_volume` runs for every index, before `gen_snapshot` decides the index is not aligned. In ZFS mode that is a `zfs get` shell round-trip plus `syncfs`; in Btrfs mode and the fallbacks it is `syncfs(2)` or the global `sync(2)`. With the default `itv = 10`, nine of ten calls from a per-block hot path flush for nothing. `gen_snapshot` says skipped indexes must not pay for a shell round-trip, and `review-core.md` §4.2 names this pattern.
-- **Why**: Performance: the alignment check must precede any shell or flush work. The `External` daemon repeats it for every request.
-- **Fix**: Check `idx_aligned` in `snapshot()` before `sync_volume`, or move the flush into `gen_snapshot` after the gate. Keep the `External` and non-Linux behavior.
-
 ### [LOW] driver: the snapshot parser accepts non-canonical indexes such as `<volume>@007`
 - **Where**: `src/driver/mod.rs:65-71` (`parse_exact_snapshot`)
 - **What**: `@007` parses as index 7, but btm only ever creates and destroys `<volume>@7`. A manual `<volume>@007` counts toward retention, makes `gen_snapshot(7)` fail with "already exists" although `<volume>@7` does not exist, and makes `destroy` and `rollback` target a path that is not there. It is also collapsed with a real `@7` by `dedup`. The tests do not cover leading zeros.

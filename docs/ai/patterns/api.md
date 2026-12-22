@@ -33,7 +33,9 @@ clean have no successful non-Linux arm.
 `u64::try_from`. A negative value is an error, not `u64::MAX`.
 
 ### INV-API4: Flush Happens Before the Snapshot
-**Check**: `sync_volume` is called before the driver match. ZFS uses the
+**Check**: `sync_volume` is called before the driver match, but after the
+`itv` alignment gate (`needs_sync`): a skipped index flushes nothing, and
+`External` always forwards because the daemon owns its `itv`. ZFS uses the
 dataset mountpoint only when `zfs get` returns a path starting with `/`.
 Btrfs syncs `cfg.volume` itself. External mode does not pretend to sync.
 

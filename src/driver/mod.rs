@@ -105,7 +105,7 @@ pub(crate) fn destroy_batched<D: SnapDriver>(
 /// larger `itv` values keep firing on the same phase regardless of
 /// where the index sequence started.
 #[inline(always)]
-fn idx_aligned(idx: u64, itv: u64) -> bool {
+pub(crate) fn idx_aligned(idx: u64, itv: u64) -> bool {
     (u64::MAX - idx).is_multiple_of(itv)
 }
 

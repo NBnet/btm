@@ -159,6 +159,12 @@ impl BtmCfg {
             return Ok(());
         }
 
+        // a skipped index must not pay for a flush (or a `zfs get`
+        // round-trip): with the default `itv` most calls are skipped
+        if !self.needs_sync(idx) {
+            return Ok(());
+        }
+
         // flush OS caches before snapshotting, so that everything
         // already written by the caller reaches the on-disk state
         // captured by the snapshot
@@ -172,6 +178,13 @@ impl BtmCfg {
             #[cfg(not(target_os = "linux"))]
             SnapMode::External => Err(eg!("`External` mode requires Linux")),
         }
+    }
+
+    /// Whether `snapshot(idx)` has anything to do. Local drivers skip
+    /// indexes the `itv` gate rejects; `External` always forwards to the
+    /// daemon, which applies its own `itv`.
+    fn needs_sync(&self, idx: u64) -> bool {
+        matches!(self.mode, SnapMode::External) || driver::idx_aligned(idx, self.itv)
     }
 
     /// Flush pending writes of the target volume to disk.
@@ -432,6 +445,28 @@ mod tests {
 
         cfg.cap = 0;
         assert!(cfg.validate_params().is_err());
+    }
+
+    #[test]
+    fn skipped_index_does_not_flush() {
+        let mut cfg = BtmCfg {
+            itv: 10,
+            cap: 100,
+            cap_clean_kept: 0,
+            mode: SnapMode::Btrfs,
+            algo: SnapAlgo::Fair,
+            volume: "/btrfs/data".to_owned(),
+        };
+        // `u64::MAX` is aligned, its neighbours are not
+        assert!(cfg.needs_sync(u64::MAX));
+        assert!(cfg.needs_sync(u64::MAX - 10));
+        assert!(!cfg.needs_sync(u64::MAX - 1));
+        assert!(!cfg.needs_sync(7));
+        cfg.mode = SnapMode::Zfs;
+        assert!(!cfg.needs_sync(7));
+        // `External` leaves the gate to the daemon, whose `itv` may differ
+        cfg.mode = SnapMode::External;
+        assert!(cfg.needs_sync(7));
     }
 
     #[test]

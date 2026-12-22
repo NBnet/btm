@@ -146,5 +146,6 @@ OS. The non-Linux binary does not call them.
 **Impact**: The snapshot misses the block the caller just wrote. Rollback
 restores a stale volume.
 **Check**: Scoped `syncfs(2)` (or the global fallback) finishes before the
-driver creates the snapshot. `External` sync is the daemon's
+driver creates the snapshot, and runs only for an index that passes the
+`itv` gate (`External` forwards every index; the daemon gates). `External` sync is the daemon's
 responsibility because the client does not know the volume.
