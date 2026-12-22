@@ -66,12 +66,12 @@ on a caller-supplied `i128`.
 
 **Pattern**: Listing output is split on `@` and the suffix is parsed
 without requiring the prefix to be exactly `volume` and the suffix to be
-all digits.
+the canonical decimal (all digits, no leading zero; `@007` is not `@7`).
 **Where**: `parse_exact_snapshot`, `Zfs::parse_snapshot_line`,
 `Btrfs::parse_snapshot_line`.
 **Impact**: A child dataset, a sibling subvolume, or a manual snapshot is
 cleaned or used as a rollback target.
-**Check**: Accept only `<volume>@<all-digits>`. Btrfs lists by globbing
+**Check**: Accept only `<volume>@<canonical decimal>`. Btrfs lists by globbing
 that pattern, not by translating `btrfs subvolume list` paths.
 
 ### 3.2 Unaligned Index Still Mutates

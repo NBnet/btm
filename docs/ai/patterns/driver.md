@@ -19,7 +19,8 @@
 
 ### INV-DR1: Exact Snapshot Names Only
 `parse_exact_snapshot` accepts a line only when it is
-`<volume>@<all-digits>`.
+`<volume>@<canonical decimal>`: all digits, no leading zero (`@007` is
+not `@7`).
 **Check**: ZFS and Btrfs both call it. Btrfs enumeration is a nullglob
 over `<volume>@*`, preceded by `btrfs subvolume show` so a missing volume
 still errors.

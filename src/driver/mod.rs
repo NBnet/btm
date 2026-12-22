@@ -65,16 +65,20 @@ fn deletion_result(failed: usize, total: usize) -> Result<()> {
     }
 }
 
-/// Shared strict snapshot parser: accept only `<volume>@<all-digits>`,
-/// the exact form `create_snapshot_cmd` produces. Anything else
-/// (manual snapshots, other volumes — even ones sharing the target's
-/// basename) belongs to someone else and yields `None`.
+/// Shared strict snapshot parser: accept only `<volume>@<canonical
+/// decimal>`, the exact form `create_snapshot_cmd` produces (digits
+/// without leading zeros, `0` itself allowed). Anything else (manual
+/// snapshots such as `@007`, other volumes — even ones sharing the
+/// target's basename) belongs to someone else and yields `None`: only
+/// the canonical spelling names a path btm can create, destroy, or
+/// roll back to.
 pub(crate) fn parse_exact_snapshot(volume: &str, line: &str) -> Option<u64> {
     let idx = line.trim().strip_prefix(volume)?.strip_prefix('@')?;
     if idx.is_empty() || !idx.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    idx.parse().ok()
+    let n: u64 = idx.parse().ok()?;
+    (n.to_string() == idx).then_some(n)
 }
 
 /// Upper bound of snapshots deleted per shell command; keeps command
@@ -409,6 +413,11 @@ mod tests {
         // child datasets are not ours
         assert_eq!(None, parse("tank/igp24/child@449"));
 
+        // only the canonical spelling: `@007` is not `create_snapshot_cmd(7)`
+        assert_eq!(None, parse("tank/igp24@007"));
+        assert_eq!(None, parse("tank/igp24@00"));
+        assert_eq!(None, parse("tank/igp24@0449"));
+
         // no sign prefixes, no overflow, no empty index
         assert_eq!(None, parse("tank/igp24@+449"));
         assert_eq!(None, parse("tank/igp24@99999999999999999999999999"));
@@ -434,6 +443,12 @@ mod tests {
 
         // manual snapshots must not become phantom numeric entries
         assert_eq!(None, parse("/btrfs/data@2026-predeploy"));
+
+        // only the canonical spelling: `@007` is not `create_snapshot_cmd(7)`
+        assert_eq!(None, parse("/btrfs/data@007"));
+        assert_eq!(None, parse("/btrfs/data@00"));
+        assert_eq!(Some(0), parse("/btrfs/data@0"));
+        assert_eq!(Some(u64::MAX), parse("/btrfs/data@18446744073709551615"));
 
         // no sign prefixes, no overflow, no empty index
         assert_eq!(None, parse("/btrfs/data@+449"));

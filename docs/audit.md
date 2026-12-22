@@ -17,12 +17,6 @@
 - **Why**: Snapshot identity and state transitions: the two drivers give `rollback` different outcomes. Traced from the code; there is no btrfs in the test environment.
 - **Fix**: Decide whether parity is intended. If so, destroy the snapshots newer than the target after the swap succeeds, reporting failures. If not, document the btrfs semantics in `rollback` and the README, and make the "already exists" and "latest" paths account for them.
 
-### [LOW] driver: the snapshot parser accepts non-canonical indexes such as `<volume>@007`
-- **Where**: `src/driver/mod.rs:65-71` (`parse_exact_snapshot`)
-- **What**: `@007` parses as index 7, but btm only ever creates and destroys `<volume>@7`. A manual `<volume>@007` counts toward retention, makes `gen_snapshot(7)` fail with "already exists" although `<volume>@7` does not exist, and makes `destroy` and `rollback` target a path that is not there. It is also collapsed with a real `@7` by `dedup`. The tests do not cover leading zeros.
-- **Why**: Snapshot identity: only `<volume>@<canonical decimal>` should be accepted.
-- **Fix**: Require `idx.to_string() == digits`, which rejects leading zeros except for `0`, and add `@007` and `@00` cases.
-
 ---
 
 ## Won't Fix

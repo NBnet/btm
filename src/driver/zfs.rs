@@ -22,7 +22,7 @@ impl SnapDriver for Zfs {
         format!("zfs list -H -t snapshot -d 1 -o name {}", cfg.volume)
     }
 
-    /// Accept only `<volume>@<all-digits>`; anything else (manual
+    /// Accept only `<volume>@<canonical decimal>`; anything else (manual
     /// snapshots, child datasets) belongs to someone else.
     fn parse_snapshot_line(cfg: &BtmCfg, line: &str) -> Option<u64> {
         super::parse_exact_snapshot(&cfg.volume, line)

@@ -31,7 +31,7 @@ impl SnapDriver for Btrfs {
         )
     }
 
-    /// Lines are plain paths; accept only `<volume>@<all-digits>` —
+    /// Lines are plain paths; accept only `<volume>@<canonical decimal>` —
     /// the exact paths `create_snapshot_cmd` produces. Snapshots of
     /// other subvolumes (even ones sharing the volume's basename) and
     /// manual snapshots are ignored.

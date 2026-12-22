@@ -83,7 +83,7 @@ dangerous command string.
 
 **Pattern**: Reporting that manual snapshots and sibling subvolumes are
 ignored.
-**Rule**: Listings accept only `<volume>@<all-digits>`. A foreign object
+**Rule**: Listings accept only `<volume>@<canonical decimal>`. A foreign object
 that already occupies that exact path is the same trust boundary as the
 zfs driver. Report only if a non-exact name is parsed, cleaned, or rolled
 back.

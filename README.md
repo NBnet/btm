@@ -14,7 +14,7 @@ BTM is an incremental data backup mechanism that does not require downtime.
 ## What's new in v3.0.0
 
 - `snapshot()` prefers a scoped `syncfs`. ZFS falls back to a global `sync` when the mountpoint lookup fails, is not an absolute path, or `syncfs` fails. Btrfs falls back when `syncfs` on the volume path fails. `External` always uses the global `sync` before the daemon snapshots
-- snapshot listings are parsed strictly (`<volume>@<all-digits>`): manual snapshots, child datasets, and sibling subvolumes are never counted, cleaned, or rolled back
+- snapshot listings are parsed strictly (`<volume>@<canonical decimal>`, so `@007` is not index 7): manual snapshots, child datasets, and sibling subvolumes are never counted, cleaned, or rolled back
 - `SnapMode::guess()` is read-only — the target volume is no longer created as a side effect of probing
 - the crate compiles on non-Linux platforms (`snapshot()` is a no-op there). Rollback, list, and clean still shell out. The daemon/UAU API remains Linux-only
 - `clean_snapshots()` goes through the snapshot driver (btrfs deletions are batched again)
