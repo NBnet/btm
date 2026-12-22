@@ -33,7 +33,9 @@ still errors.
 ### INV-DR3: Btrfs Rollback Keeps the Live Volume Until the Copy Exists
 **Check**: `Btrfs::rollback_cmd` snapshots onto `<volume>.btm-rollback-tmp`
 before `btrfs subvolume delete <volume>`. The chain is `&&`. ZFS stays
-`zfs rollback -r <volume>@<idx>`.
+`zfs rollback -r <volume>@<idx>`. `rollback<D>` first runs
+`SnapDriver::recover_rollback_cmd`; for Btrfs it moves a leftover temp into
+place when the live volume is missing (crash between delete and `mv`).
 
 ### INV-DR4: Retention Uses Newest-First Input
 **Check**: `fair_to_delete(snaps_desc, cap)` drops the tail.

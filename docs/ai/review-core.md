@@ -74,8 +74,10 @@ For each HIGH or CRITICAL change:
   intentional.
 - Btrfs snapshots the backup onto `<volume>.btm-rollback-tmp` before
   `btrfs subvolume delete` of the live volume. A missing source aborts
-  with the live volume intact. A stale temp is removed first. The steps
-  are chained with `&&`.
+  with the live volume intact. A temp left next to an existing live
+  volume is stale and is removed first. The steps are chained with `&&`.
+- A temp left next to a missing live volume is the only copy: `rollback`
+  moves it into place (`recover_rollback_cmd`) before it lists snapshots.
 
 **Retention:**
 - Fair keeps the newest `min(cap, CAP_MAX)` snapshots, counting the one
@@ -110,7 +112,8 @@ For each HIGH or CRITICAL change:
 
 - A failed shell command must surface on snapshot create, rollback, and
   explicit clean.
-- Partial btrfs rollback must not leave the live subvolume deleted.
+- Partial btrfs rollback must not leave the live subvolume deleted. If a
+  crash does, the next `rollback` restores it from the leftover temp.
 - Batch destroy falls back per index. Count the failures; do not report
   success when any delete failed.
 - The daemon loop logs a bad datagram and keeps serving.
@@ -130,7 +133,9 @@ it does not implement, or when it races its own temp path
 If the change touches rollback or snapshot creation, name the window where
 `kill -9` lands: after the temp snapshot exists, after the live subvolume
 is deleted, after `syncfs` but before `zfs snapshot`. The btrfs swap must
-still prefer a leftover temp over a missing live volume.
+still prefer a leftover temp over a missing live volume: `rollback` runs
+`recover_rollback_cmd` first. `snapshot()` does not recover, so it fails
+until a `rollback` (or a manual `mv`) restores the volume.
 
 ### 4.2 Performance
 

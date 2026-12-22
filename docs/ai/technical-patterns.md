@@ -42,7 +42,10 @@ live subvolume.
 **Check**: Order is: remove a stale `<volume>.btm-rollback-tmp` if present,
 snapshot the backup onto that temp name, delete the live subvolume, `mv`
 the temp into place. Steps are `&&`-chained. The command must not name the
-live volume as the first `btrfs subvolume delete` target.
+live volume as the first `btrfs subvolume delete` target. Before listing,
+`rollback` runs `Btrfs::recover_rollback_cmd`, which moves a leftover temp
+into place when the live volume is missing, so the stale-temp removal never
+deletes the only copy.
 
 ### 2.2 Wrong Rollback Target
 

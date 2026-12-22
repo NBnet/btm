@@ -298,6 +298,10 @@ fn syncfs_path(path: &str) -> Result<()> {
 /// btrfs subvolume snapshot /btrfs/data@123456 /btrfs/data.btm-rollback-tmp
 /// btrfs subvolume delete /btrfs/data
 /// mv /btrfs/data.btm-rollback-tmp /btrfs/data
+///
+/// # a rollback killed after the delete leaves no /btrfs/data; the next
+/// # `rollback` first restores it from the leftover temp
+/// [ -d /btrfs/data ] || [ ! -d /btrfs/data.btm-rollback-tmp ] || mv /btrfs/data.btm-rollback-tmp /btrfs/data
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub enum SnapMode {

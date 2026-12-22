@@ -21,6 +21,13 @@ pub(crate) trait SnapDriver {
     fn create_snapshot_cmd(volume: &str, idx: u64) -> String;
     /// Shell command to rollback to the given snapshot index
     fn rollback_cmd(volume: &str, idx: u64) -> String;
+    /// Shell command that finishes or undoes a rollback interrupted by a
+    /// crash, run before `rollback` lists snapshots. Must be a no-op when
+    /// nothing was interrupted. `None` when the driver has no multi-step
+    /// rollback.
+    fn recover_rollback_cmd(_volume: &str) -> Option<String> {
+        None
+    }
     /// Shell command to destroy a single snapshot
     fn destroy_cmd(volume: &str, idx: u64) -> String;
     /// Read-only shell command that succeeds iff the volume exists
@@ -175,6 +182,12 @@ pub(crate) fn rollback_target(snaps_asc: &[u64], idx: Option<u64>, strict: bool)
 }
 
 pub(crate) fn rollback<D: SnapDriver>(cfg: &BtmCfg, idx: Option<i128>, strict: bool) -> Result<()> {
+    // a rollback killed mid-swap leaves the volume missing, which would
+    // fail the listing below: restore it first
+    if let Some(cmd) = D::recover_rollback_cmd(&cfg.volume) {
+        exec(&cmd).c(d!())?;
+    }
+
     // convert to ASC order for `binary_search`
     let mut snaps = sorted_snapshots::<D>(cfg).c(d!())?;
     snaps.reverse();
@@ -518,6 +531,28 @@ mod tests {
         assert!(create < delete_live);
         assert!(!cmd.contains("2>/dev/null"));
         assert!(!cmd.contains(';'));
+    }
+
+    #[test]
+    fn btrfs_rollback_recovers_a_leftover_temp() {
+        // after a crash between `delete <volume>` and `mv`, the temp is
+        // the only copy: it must be moved into place before listing,
+        // and only when the live volume is missing
+        let cmd = Btrfs::recover_rollback_cmd("/btrfs/data").unwrap();
+        assert_eq!(
+            "[ -d /btrfs/data ] || [ ! -d /btrfs/data.btm-rollback-tmp ] \
+             || mv /btrfs/data.btm-rollback-tmp /btrfs/data",
+            cmd
+        );
+        assert!(!cmd.contains("delete"));
+        // the stale-temp cleanup of the swap itself is grouped explicitly
+        let swap = Btrfs::rollback_cmd("/btrfs/data", 7);
+        assert!(swap.starts_with(
+            "( [ ! -d /btrfs/data.btm-rollback-tmp ] \
+             || btrfs subvolume delete /btrfs/data.btm-rollback-tmp ) &&"
+        ));
+        // ZFS rollback is a single command: nothing to recover
+        assert!(Zfs::recover_rollback_cmd("tank/data").is_none());
     }
 
     #[test]

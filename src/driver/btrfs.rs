@@ -56,12 +56,24 @@ impl SnapDriver for Btrfs {
         // the live volume intact); a stale temp from a previous failed
         // attempt is cleaned up front
         format!(
-            "[ ! -d {0}.btm-rollback-tmp ] || btrfs subvolume delete {0}.btm-rollback-tmp \
+            "( [ ! -d {0}.btm-rollback-tmp ] || btrfs subvolume delete {0}.btm-rollback-tmp ) \
              && btrfs subvolume snapshot {0}@{1} {0}.btm-rollback-tmp \
              && btrfs subvolume delete {0} \
              && mv {0}.btm-rollback-tmp {0}",
             volume, idx
         )
+    }
+
+    /// A crash after `btrfs subvolume delete <volume>` and before the
+    /// final `mv` leaves no live volume but a complete copy of the
+    /// target in `<volume>.btm-rollback-tmp` (a subvolume snapshot is
+    /// created atomically). Move it into place; do nothing when the live
+    /// volume exists or there is no temp.
+    fn recover_rollback_cmd(volume: &str) -> Option<String> {
+        Some(format!(
+            "[ -d {0} ] || [ ! -d {0}.btm-rollback-tmp ] || mv {0}.btm-rollback-tmp {0}",
+            volume
+        ))
     }
 
     fn destroy_cmd(volume: &str, idx: u64) -> String {
