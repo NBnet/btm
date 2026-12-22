@@ -174,27 +174,13 @@ mod cmd {
                 let volume = volume
                     .c(d!())
                     .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))?;
-                let mode = if let Some(m) = mode {
-                    let m: SnapMode = m.parse().map_err(|e| eg!(e))?;
-                    if matches!(m, SnapMode::External) {
-                        return Err(eg!("`External` mode is not allowed in `btm` binary!"));
-                    }
-                    m
-                } else {
-                    SnapMode::guess(&volume).c(d!())?
-                };
-
-                let algo = algo.parse().map_err(|e: String| eg!(e))?;
-
-                let btmcfg = BtmCfg {
-                    itv,
-                    cap,
-                    // useless in this scene
-                    cap_clean_kept: 0,
-                    mode,
-                    algo,
-                    volume,
-                };
+                let mut btmcfg = BtmCfg::new(&volume, mode.as_deref()).c(d!())?;
+                if matches!(btmcfg.mode, SnapMode::External) {
+                    return Err(eg!("`External` mode is not allowed in `btm` binary!"));
+                }
+                btmcfg.itv = itv;
+                btmcfg.cap = cap;
+                btmcfg.algo = algo.parse().map_err(|e: String| eg!(e))?;
                 btmcfg.validate_params().c(d!())?;
                 run_daemon(btmcfg).c(d!())
             }
