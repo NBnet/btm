@@ -38,8 +38,10 @@ before `btrfs subvolume delete <volume>`. The chain is `&&`. ZFS stays
 ### INV-DR4: Retention Uses Newest-First Input
 **Check**: `fair_to_delete(snaps_desc, cap)` drops the tail.
 `fade_to_delete` walks `STEP_CNT` chunks of `cap / STEP_CNT` and then
-applies the same tail delete. `clean_outdated` may ignore a destroy
-error. `clean_all` may not.
+applies the same tail delete. `gen_snapshot` runs the trim on the listing
+plus the new index, after `create_snapshot_cmd` succeeded, so `cap` bounds
+the stored count and a failed create never costs a backup.
+`clean_outdated` may ignore a destroy error. `clean_all` may not.
 
 ### INV-DR5: Batch Destroy Falls Back Per Index
 **Check**: `destroy_batched` tries the batch command, then each

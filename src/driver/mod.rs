@@ -119,9 +119,20 @@ pub(crate) fn gen_snapshot<D: SnapDriver>(cfg: &BtmCfg, idx: u64) -> Result<()> 
         return Err(eg!("Snapshot {} already exists!", idx));
     }
 
-    clean_outdated::<D>(cfg, &snaps).c(d!())?;
+    // create first and trim afterwards, so `cap` bounds the stored
+    // count including the new snapshot, and a failed create never
+    // costs an existing backup (with `cap = 1` the old snapshot is the
+    // only one there is)
     let cmd = D::create_snapshot_cmd(&cfg.volume, idx);
-    exec(&cmd).c(d!()).map(|_| ())
+    exec(&cmd).c(d!())?;
+    clean_outdated::<D>(cfg, &with_new_snapshot(snaps, idx)).c(d!())
+}
+
+/// Insert `idx` into a newest-first listing, keeping it newest-first.
+fn with_new_snapshot(mut snaps_desc: Vec<u64>, idx: u64) -> Vec<u64> {
+    let pos = snaps_desc.partition_point(|s| *s > idx);
+    snaps_desc.insert(pos, idx);
+    snaps_desc
 }
 
 pub(crate) fn sorted_snapshots<D: SnapDriver>(cfg: &BtmCfg) -> Result<Vec<u64>> {
@@ -329,6 +340,25 @@ mod tests {
         assert!(fair_to_delete(&snaps, 9).is_empty());
         assert_eq!([20u64, 10].as_slice(), fair_to_delete(&snaps, 3));
         assert_eq!(snaps.as_slice(), fair_to_delete(&snaps, 0));
+    }
+
+    #[test]
+    fn retention_counts_the_new_snapshot() {
+        // trimming runs on the listing that already contains the new
+        // snapshot, so `cap` bounds the stored count after `snapshot()`
+        assert_eq!(vec![9u64, 7, 5], with_new_snapshot(vec![7, 5], 9));
+        assert_eq!(vec![7u64, 6, 5], with_new_snapshot(vec![7, 5], 6));
+        assert_eq!(vec![7u64, 5, 1], with_new_snapshot(vec![7, 5], 1));
+        assert_eq!(vec![3u64], with_new_snapshot(vec![], 3));
+
+        // cap = 1: the single old snapshot goes, the new one stays
+        let snaps = with_new_snapshot(vec![1], 2);
+        assert_eq!([1u64].as_slice(), fair_to_delete(&snaps, 1));
+
+        // a full window of 100 sheds its oldest member, leaving 100
+        let old: Vec<u64> = (1..=100u64).rev().collect();
+        let snaps = with_new_snapshot(old, 101);
+        assert_eq!([1u64].as_slice(), fair_to_delete(&snaps, 100));
     }
 
     #[test]

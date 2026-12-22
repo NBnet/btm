@@ -29,12 +29,6 @@
 - **Why**: Performance: the alignment check must precede any shell or flush work. The `External` daemon repeats it for every request.
 - **Fix**: Check `idx_aligned` in `snapshot()` before `sync_volume`, or move the flush into `gen_snapshot` after the gate. Keep the `External` and non-Linux behavior.
 
-### [LOW] driver: retention runs before the new snapshot, so up to `cap + 1` snapshots exist after `snapshot()`
-- **Where**: `src/driver/mod.rs:105-125` (`gen_snapshot`), `src/driver/mod.rs:216-223` (`fair_to_delete`), `src/lib.rs:69` (`cap` docs)
-- **What**: Fair and Fade trim the listing taken before the create, keeping `cap`, and then one more snapshot is created. With 100 snapshots and `cap = 100` the trim removes nothing and the result is 101. With `cap = 1` two snapshots exist after every aligned call. `BtmCfg::cap` is documented as the maximum number of snapshots stored, and `review-core.md` §3.1 says Fair keeps `min(cap, CAP_MAX)`.
-- **Why**: Boundary condition: the retained newest window is off by one against the documented bound.
-- **Fix**: Trim to `cap - 1` before creating, or document that `cap` is the retained count before the new snapshot. Add a `cap = 1` test.
-
 ### [LOW] driver: the snapshot parser accepts non-canonical indexes such as `<volume>@007`
 - **Where**: `src/driver/mod.rs:65-71` (`parse_exact_snapshot`)
 - **What**: `@007` parses as index 7, but btm only ever creates and destroys `<volume>@7`. A manual `<volume>@007` counts toward retention, makes `gen_snapshot(7)` fail with "already exists" although `<volume>@7` does not exist, and makes `destroy` and `rollback` target a path that is not there. It is also collapsed with a real `@7` by `dedup`. The tests do not cover leading zeros.

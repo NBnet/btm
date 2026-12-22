@@ -78,7 +78,9 @@ For each HIGH or CRITICAL change:
   are chained with `&&`.
 
 **Retention:**
-- Fair keeps the newest `min(cap, CAP_MAX)` snapshots.
+- Fair keeps the newest `min(cap, CAP_MAX)` snapshots, counting the one
+  just created: `gen_snapshot` creates first, then trims the listing plus
+  the new index.
 - Fade thins older chunks by `itv^(1+n)` and still deletes anything past
   `cap`. When `cap < STEP_CNT`, chunk size is zero and Fade degenerates
   to the cap trim.
