@@ -20,6 +20,10 @@ impl SnapDriver for Btrfs {
         // simply no snapshots yet (nullglob expands an unmatched
         // pattern to nothing); `validate_volume` guarantees the
         // volume contains no glob or shell metacharacters.
+        //
+        // `shopt` is a bash builtin: this command needs `bash -c`, which
+        // is what `ruc::cmd::exec` runs. It fails under dash, the default
+        // `/bin/sh` on Debian-family systems, so the executor must stay bash.
         format!(
             "{} >/dev/null && shopt -s nullglob && for s in {}@*; do printf '%s\\n' \"$s\"; done",
             Self::check_volume_cmd(&cfg.volume),

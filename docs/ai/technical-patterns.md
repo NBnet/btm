@@ -14,7 +14,7 @@ back from `zfs get`) before `validate_volume` / `validate_params`.
 **Where**: `BtmCfg::snapshot`, `rollback`, `get_sorted_snapshots`
 (delegated by `list_snapshots`), `clean_snapshots`; `SnapMode::guess`;
 `driver::gen_snapshot`; `sync_volume`.
-**Impact**: The volume is passed to `sh -c` via `ruc::cmd`. A `;`, `$()`,
+**Impact**: The volume is passed to `bash -c` via `ruc::cmd`. A `;`, `$()`,
 quote, or leading `-` becomes another command or a tool flag.
 **Check**: Validation runs first on every entry, including struct literals.
 The allowed set is ASCII alphanumeric plus `/`, `-`, `_`, `.`.

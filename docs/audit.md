@@ -41,12 +41,6 @@
 - **Why**: Snapshot identity: only `<volume>@<canonical decimal>` should be accepted.
 - **Fix**: Require `idx.to_string() == digits`, which rejects leading zeros except for `0`, and add `@007` and `@00` cases.
 
-### [LOW] docs: `technical-patterns.md` says commands run under `sh -c`, but `ruc::cmd::exec` uses `bash -c`
-- **Where**: `docs/ai/technical-patterns.md:17`
-- **What**: `ruc` 11.0.3 `exec` runs `bash -c`. The btrfs listing command depends on bash `shopt -s nullglob`, which fails on dash, the default `/bin/sh` on Debian-family systems. The doc misstates the shell, so a reviewer or a maintainer swapping the executor would miss that requirement.
-- **Why**: Documentation alignment with the executor contract.
-- **Fix**: Say `bash -c` in the doc, and note in `driver/btrfs.rs` that the listing needs bash.
-
 ---
 
 ## Won't Fix
