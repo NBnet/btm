@@ -10,6 +10,11 @@ use ruc::{cmd::exec, *};
 /// ZFS and Btrfs each implement this trait; the shared orchestration
 /// logic lives in the generic functions below.
 pub(crate) trait SnapDriver {
+    /// Whether `rollback_cmd` already destroys snapshots newer than
+    /// the rollback target (`true` for `zfs rollback -r`; `false` for
+    /// btrfs, where `rollback` destroys them after the swap succeeds).
+    const ROLLBACK_DESTROYS_NEWER: bool;
+
     /// Shell command that lists snapshots of the target volume,
     /// one raw entry per line (parsed by `parse_snapshot_line`)
     fn list_snapshots_cmd(cfg: &BtmCfg) -> String;
@@ -185,6 +190,13 @@ pub(crate) fn rollback_target(snaps_asc: &[u64], idx: Option<u64>, strict: bool)
     }
 }
 
+/// Return the slice of snapshots strictly newer than `target` from an
+/// ascending snapshot list.
+fn newer_snapshots(snaps_asc: &[u64], target: u64) -> &[u64] {
+    let pos = snaps_asc.partition_point(|&s| s <= target);
+    &snaps_asc[pos..]
+}
+
 pub(crate) fn rollback<D: SnapDriver>(cfg: &BtmCfg, idx: Option<i128>, strict: bool) -> Result<()> {
     // a rollback killed mid-swap leaves the volume missing, which would
     // fail the listing below: restore it first
@@ -203,7 +215,20 @@ pub(crate) fn rollback<D: SnapDriver>(cfg: &BtmCfg, idx: Option<i128>, strict: b
 
     let target = rollback_target(&snaps, idx, strict).c(d!())?;
     let cmd = D::rollback_cmd(&cfg.volume, target);
-    exec(&cmd).c(d!()).map(|_| ())
+    exec(&cmd).c(d!())?;
+
+    // ZFS `rollback -r` destroys newer snapshots atomically; for drivers
+    // whose swap leaves them behind (Btrfs), remove them after the swap
+    // succeeds so a re-synced chain does not collide with abandoned
+    // snapshots and a subsequent `rollback(None)` targets the live line
+    if !D::ROLLBACK_DESTROYS_NEWER {
+        let newer = newer_snapshots(&snaps, target);
+        if !newer.is_empty() {
+            D::destroy_snapshots(&cfg.volume, newer).c(d!())?;
+        }
+    }
+
+    Ok(())
 }
 
 pub(crate) fn check<D: SnapDriver>(volume: &str) -> Result<()> {
@@ -348,6 +373,17 @@ mod tests {
 
         // request older than everything: nothing to fall back to
         assert!(rollback_target(&snaps, Some(5), false).is_err());
+    }
+
+    #[test]
+    fn rollback_newer_snapshots_selection() {
+        let snaps = [1u64, 2, 3, 4, 5];
+        assert_eq!([3u64, 4, 5].as_slice(), newer_snapshots(&snaps, 2));
+        assert_eq!([2u64, 3, 4, 5].as_slice(), newer_snapshots(&snaps, 1));
+        assert!(newer_snapshots(&snaps, 5).is_empty());
+        assert!(newer_snapshots(&[], 1).is_empty());
+        assert!(Zfs::ROLLBACK_DESTROYS_NEWER);
+        assert!(!Btrfs::ROLLBACK_DESTROYS_NEWER);
     }
 
     #[test]

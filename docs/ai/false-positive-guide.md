@@ -90,7 +90,10 @@ back.
 
 ## FP-12: Rollback Is Destructive
 
-**Pattern**: Reporting that `zfs rollback -r` destroys newer snapshots.
-**Rule**: That is the documented contract. Report only if btrfs rollback
-deletes the live subvolume before the replacement snapshot exists, or if
-the selected target is not the one `rollback_target` specifies.
+**Pattern**: Reporting that `zfs rollback -r` or Btrfs rollback destroys
+newer snapshots.
+**Rule**: That is the documented contract for both drivers (ZFS via `-r`;
+Btrfs via batched `destroy_snapshots` after the swap succeeds). Report only
+if btrfs rollback deletes the live subvolume or newer snapshots before the
+replacement swap succeeds, or if the selected target is not the one
+`rollback_target` specifies.

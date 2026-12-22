@@ -16,6 +16,8 @@ pub(crate) fn batch_destroy_cmd(volume: &str, indexes: &[u64]) -> String {
 }
 
 impl SnapDriver for Zfs {
+    const ROLLBACK_DESTROYS_NEWER: bool = true;
+
     fn list_snapshots_cmd(cfg: &BtmCfg) -> String {
         // `-d 1` limits the scope to the dataset itself, keeping
         // snapshots of child datasets out of the result

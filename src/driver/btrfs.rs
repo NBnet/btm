@@ -5,6 +5,8 @@ use ruc::*;
 pub(crate) struct Btrfs;
 
 impl SnapDriver for Btrfs {
+    const ROLLBACK_DESTROYS_NEWER: bool = false;
+
     fn list_snapshots_cmd(cfg: &BtmCfg) -> String {
         // enumerate snapshots in the same namespace the mutation
         // commands use: they are created as filesystem-path siblings

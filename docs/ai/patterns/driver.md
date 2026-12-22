@@ -37,6 +37,10 @@ before `btrfs subvolume delete <volume>`. The chain is `&&`. ZFS stays
 `zfs rollback -r <volume>@<idx>`. `rollback<D>` first runs
 `SnapDriver::recover_rollback_cmd`; for Btrfs it moves a leftover temp into
 place when the live volume is missing (crash between delete and `mv`).
+After the swap succeeds, `rollback<D>` destroys snapshots strictly newer
+than `target` on drivers with `ROLLBACK_DESTROYS_NEWER == false` (Btrfs)
+so both drivers match `zfs rollback -r` semantics and re-synced indexes do
+not collide with abandoned snapshots.
 
 ### INV-DR4: Retention Uses Newest-First Input
 **Check**: `fair_to_delete(snaps_desc, cap)` drops the tail.

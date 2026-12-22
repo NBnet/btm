@@ -71,7 +71,8 @@ For each HIGH or CRITICAL change:
 - The CLI maps `snapshot_id < 0` to `None` before the library call. The
   library rejects a negative `i128` via `u64::try_from`.
 - ZFS uses `zfs rollback -r`, which destroys newer snapshots. That is
-  intentional.
+  intentional; Btrfs matches this by destroying snapshots strictly newer
+  than the target via `destroy_snapshots` after the swap succeeds.
 - Btrfs snapshots the backup onto `<volume>.btm-rollback-tmp` before
   `btrfs subvolume delete` of the live volume. A missing source aborts
   with the live volume intact. A temp left next to an existing live

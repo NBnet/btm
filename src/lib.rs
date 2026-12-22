@@ -31,10 +31,14 @@
 //!
 //! ## Rollback semantics
 //!
-//! Rollback is destructive: the zfs driver uses `zfs rollback -r`, which
-//! destroys every snapshot newer than the rollback target. To inspect a
-//! snapshot without destroying history, clone it manually instead
-//! (`zfs clone <volume>@<idx> <target>`).
+//! Rollback is destructive on both drivers: snapshots newer than the
+//! rollback target are destroyed (`zfs rollback -r` on ZFS; batched
+//! `btrfs subvolume delete` after the subvolume swap succeeds on Btrfs),
+//! so a re-synced chain can reuse subsequent indexes cleanly and a later
+//! default rollback targets the live timeline. To inspect a snapshot
+//! without destroying history, clone or snapshot it manually instead
+//! (`zfs clone <volume>@<idx> <target>` or
+//! `btrfs subvolume snapshot <volume>@<idx> <target>`).
 //!
 
 #![deny(warnings)]
@@ -219,7 +223,7 @@ impl BtmCfg {
     /// Rollback the state of the data volume to a specified height.
     ///
     /// NOTE: destructive — snapshots newer than the target are destroyed
-    /// (`zfs rollback -r` semantics).
+    /// on both ZFS (`zfs rollback -r`) and Btrfs (removed after the swap).
     #[inline(always)]
     pub fn rollback(&self, idx: Option<i128>, strict: bool) -> Result<()> {
         self.validate_params().c(d!())?;
