@@ -20,7 +20,7 @@ build_musl:
 
 lint:
 	cargo fmt
-	cargo clippy
+	cargo clippy --all-targets
 
 test:
 	cargo test -- --test-threads=1

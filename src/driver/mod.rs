@@ -382,8 +382,10 @@ mod tests {
         assert_eq!([2u64, 3, 4, 5].as_slice(), newer_snapshots(&snaps, 1));
         assert!(newer_snapshots(&snaps, 5).is_empty());
         assert!(newer_snapshots(&[], 1).is_empty());
-        assert!(Zfs::ROLLBACK_DESTROYS_NEWER);
-        assert!(!Btrfs::ROLLBACK_DESTROYS_NEWER);
+        const {
+            assert!(Zfs::ROLLBACK_DESTROYS_NEWER);
+            assert!(!Btrfs::ROLLBACK_DESTROYS_NEWER);
+        }
     }
 
     #[test]
