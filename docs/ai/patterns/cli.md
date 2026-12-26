@@ -29,7 +29,10 @@
 `None`. Zero and positive ids pass through as `Some`.
 
 ### INV-CLI2: Daemon Mode Cannot Be External
-**Check**: `SnapMode::External` returns an error before `run_daemon`.
+**Check**: `SnapMode::External` returns an error before `run_daemon` is
+called in `src/bins/btm.rs`, and `run_daemon` itself rejects
+`SnapMode::External` and calls `validate_params` before binding
+`SERVER_US_ADDR` (protecting library callers as well as the CLI).
 Guessed mode is still validated.
 
 ### INV-CLI3: One Bad Request Does Not Kill the Daemon
@@ -52,6 +55,7 @@ The CLI starts passing negative `i128` straight into `rollback`, where
 ## Review Checklist
 - [ ] `$BTM_VOLUME` still fills in a missing `--volume`
 - [ ] `clean --kept` reaches `cap_clean_kept`, not `cap`
-- [ ] Daemon validates before it listens
+- [ ] Daemon (`btm daemon` and `btm::run_daemon`) validates and rejects
+      `External` before binding `SERVER_US_ADDR`
 - [ ] Install unit flags still match `btm daemon`, and `client`/`server`
       still share `SERVER_US_ADDR`
