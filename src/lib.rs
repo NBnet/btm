@@ -329,15 +329,17 @@ fn syncfs_path(path: &str) -> Result<()> {
 /// zfs rollback -r zfs/data@123456
 ///
 /// # btrfs filesystem
-/// # snapshot the backup aside, then swap it into place
-/// [ ! -d /btrfs/data.btm-rollback-tmp ] || btrfs subvolume delete /btrfs/data.btm-rollback-tmp
-/// btrfs subvolume snapshot /btrfs/data@123456 /btrfs/data.btm-rollback-tmp
-/// btrfs subvolume delete /btrfs/data
-/// mv /btrfs/data.btm-rollback-tmp /btrfs/data
-///
-/// # a rollback killed after the delete leaves no /btrfs/data; the next
-/// # `rollback` first restores it from the leftover temp
+/// # 1. if a previous rollback crashed after deleting /btrfs/data, restore from temp first
 /// [ -d /btrfs/data ] || [ ! -d /btrfs/data.btm-rollback-tmp ] || mv /btrfs/data.btm-rollback-tmp /btrfs/data
+///
+/// # 2. snapshot the backup aside, then swap it into place (&&-chained)
+/// ( [ ! -d /btrfs/data.btm-rollback-tmp ] || btrfs subvolume delete /btrfs/data.btm-rollback-tmp ) \
+///   && btrfs subvolume snapshot /btrfs/data@123456 /btrfs/data.btm-rollback-tmp \
+///   && btrfs subvolume delete /btrfs/data \
+///   && mv /btrfs/data.btm-rollback-tmp /btrfs/data
+///
+/// # 3. destroy snapshots newer than the rollback target after the swap succeeds
+/// btrfs subvolume delete /btrfs/data@<newer>...
 /// ```
 #[derive(Clone, Copy, Debug)]
 pub enum SnapMode {
