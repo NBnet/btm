@@ -137,9 +137,7 @@ mod cmd {
         let cfg = Cfg::parse();
 
         match cfg.cmds {
-            Cmds::List { volume } => volume
-                .c(d!())
-                .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))
+            Cmds::List { volume } => resolve_volume(volume)
                 .and_then(|v| BtmCfg::new(&v, None).c(d!()))?
                 .list_snapshots()
                 .c(d!()),
@@ -147,9 +145,7 @@ mod cmd {
                 volume,
                 snapshot_id,
                 strict,
-            } => volume
-                .c(d!())
-                .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))
+            } => resolve_volume(volume)
                 .and_then(|v| BtmCfg::new(&v, None).c(d!()))?
                 .rollback(
                     if 0 > snapshot_id {
@@ -160,10 +156,9 @@ mod cmd {
                     strict,
                 )
                 .c(d!()),
-            Cmds::Clean { volume, kept } => volume
-                .c(d!())
-                .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))
-                .and_then(|v| clean_snapshots(&v, kept).c(d!())),
+            Cmds::Clean { volume, kept } => {
+                resolve_volume(volume).and_then(|v| clean_snapshots(&v, kept).c(d!()))
+            }
             Cmds::Daemon {
                 volume,
                 itv,
@@ -171,9 +166,7 @@ mod cmd {
                 mode,
                 algo,
             } => {
-                let volume = volume
-                    .c(d!())
-                    .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))?;
+                let volume = resolve_volume(volume)?;
                 let mut btmcfg = BtmCfg::new(&volume, mode.as_deref()).c(d!())?;
                 if matches!(btmcfg.mode, SnapMode::External) {
                     return Err(eg!("`External` mode is not allowed in `btm` binary!"));
@@ -185,6 +178,12 @@ mod cmd {
                 run_daemon(btmcfg).c(d!())
             }
         }
+    }
+
+    fn resolve_volume(volume: Option<String>) -> Result<String> {
+        volume
+            .c(d!())
+            .or_else(|_| env::var(ENV_VAR_BTM_VOLUME).c(d!()))
     }
 
     fn clean_snapshots(volume: &str, kept: usize) -> Result<()> {
