@@ -118,9 +118,9 @@ impl BtmCfg {
     /// Only allows alphanumeric characters, `/`, `-`, `_`, and `.`;
     /// a leading `-` is rejected so the name can never be parsed as a
     /// command-line flag by the zfs/btrfs tools, and a trailing `/`
-    /// (including bare `/`) is rejected so `<volume>@<idx>` and
-    /// `<volume>.btm-rollback-tmp` are always sibling paths rather than
-    /// entries nested inside the live volume.
+    /// (including bare `/`) or final `.`/`..` path component is rejected
+    /// so `<volume>@<idx>` and `<volume>.btm-rollback-tmp` are always
+    /// sibling paths rather than entries nested inside the live volume.
     fn validate_volume(volume: &str) -> Result<()> {
         if volume.is_empty() {
             return Err(eg!("volume name cannot be empty"));
@@ -130,6 +130,9 @@ impl BtmCfg {
         }
         if volume.ends_with('/') {
             return Err(eg!("volume name must not end with '/'"));
+        }
+        if matches!(volume.rsplit('/').next(), Some("." | "..")) {
+            return Err(eg!("volume name must not end with '.' or '..'"));
         }
         if !volume
             .chars()
@@ -438,6 +441,9 @@ mod tests {
     fn volume_validation() {
         assert!(BtmCfg::validate_volume("tank/igp24-v1_data.0").is_ok());
         assert!(BtmCfg::validate_volume("/btrfs/data").is_ok());
+        assert!(BtmCfg::validate_volume("./data").is_ok());
+        assert!(BtmCfg::validate_volume("../data").is_ok());
+        assert!(BtmCfg::validate_volume(".data").is_ok());
 
         assert!(BtmCfg::validate_volume("").is_err());
         assert!(BtmCfg::validate_volume("-o").is_err());
@@ -446,6 +452,10 @@ mod tests {
         assert!(BtmCfg::validate_volume("///").is_err());
         assert!(BtmCfg::validate_volume("/btrfs/data/").is_err());
         assert!(BtmCfg::validate_volume("tank/data/").is_err());
+        assert!(BtmCfg::validate_volume(".").is_err());
+        assert!(BtmCfg::validate_volume("..").is_err());
+        assert!(BtmCfg::validate_volume("/btrfs/data/.").is_err());
+        assert!(BtmCfg::validate_volume("/btrfs/data/..").is_err());
         assert!(BtmCfg::validate_volume("tank/data; rm -rf /").is_err());
         assert!(BtmCfg::validate_volume("tank/data$(reboot)").is_err());
         assert!(BtmCfg::validate_volume("tank/data\u{4e2d}").is_err());
@@ -459,10 +469,16 @@ mod tests {
         assert_eq!("/btrfs/data", cfg.volume);
         let cfg = BtmCfg::new("tank/data/", Some("zfs")).unwrap();
         assert_eq!("tank/data", cfg.volume);
+        let cfg = BtmCfg::new("./data/", Some("btrfs")).unwrap();
+        assert_eq!("./data", cfg.volume);
 
-        // bare `/` cannot hold sibling `@idx` snapshots
+        // bare `/` and final `.`/`..` components cannot hold sibling `@idx` snapshots
         assert!(BtmCfg::new("/", Some("btrfs")).is_err());
         assert!(BtmCfg::new("///", Some("btrfs")).is_err());
+        assert!(BtmCfg::new("./", Some("btrfs")).is_err());
+        assert!(BtmCfg::new("../", Some("btrfs")).is_err());
+        assert!(BtmCfg::new("/btrfs/data/./", Some("btrfs")).is_err());
+        assert!(BtmCfg::new("/btrfs/data/../", Some("btrfs")).is_err());
 
         // struct literals bypass `BtmCfg::new`, so `validate_params`
         // must still reject a trailing `/`

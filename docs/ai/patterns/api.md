@@ -49,8 +49,9 @@ Off-Linux rollback returns `Ok(())`.
 
 ## Review Checklist
 - [ ] `validate_params` before every shell or sync
-- [ ] Volume charset, leading `-`, and trailing `/` (including bare `/`)
-      still rejected; `BtmCfg::new` strips trailing `/` before validation
+- [ ] Volume charset, leading `-`, trailing `/` (including bare `/`), and
+      final `.` / `..` path components still rejected; `BtmCfg::new` strips
+      trailing `/` before validation
 - [ ] `itv >= 1`, `cap >= 1`, `itv.checked_pow(10)` still checked
 - [ ] Non-Linux `snapshot()` does not shell out
 - [ ] `External` does not run local zfs/btrfs mutations

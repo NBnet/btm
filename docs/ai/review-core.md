@@ -50,8 +50,9 @@ For each HIGH or CRITICAL change:
 
 **Shell safety:**
 - `validate_volume` allows only ASCII alphanumeric, `/`, `-`, `_`, `.`,
-  rejects empty, a leading `-`, and a trailing `/` (including bare `/`);
-  `BtmCfg::new` strips trailing `/` before validation.
+  rejects empty, a leading `-`, a trailing `/` (including bare `/`), and
+  final `.` or `..` path components; `BtmCfg::new` strips trailing `/`
+  before validation.
 - `validate_params` also requires `itv >= 1`, `cap >= 1`, and
   `itv.checked_pow(STEP_CNT)`.
 - Every path that shells out calls validation first, including
@@ -105,7 +106,7 @@ For each HIGH or CRITICAL change:
 - Empty snapshot list; exact hit; lax hit; strict miss; request older than
   every snapshot.
 - Duplicate index; index not aligned to `itv`.
-- Volume names: empty, leading `-`, trailing `/` and bare `/`, `;`, `$()`, unicode, `.`.
+- Volume names: empty, leading `-`, trailing `/` and bare `/`, final `.` and `..`, `;`, `$()`, unicode, `.`.
 - Btrfs rollback when the temp dir already exists, and when the source
   snapshot is missing.
 - Non-Linux build. `External` mode. Daemon datagram that does not decode.

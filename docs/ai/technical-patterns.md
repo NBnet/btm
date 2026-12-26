@@ -17,9 +17,10 @@ back from `zfs get`) before `validate_volume` / `validate_params`.
 **Impact**: The volume is passed to `bash -c` via `ruc::cmd`. A `;`, `$()`,
 quote, or leading `-` becomes another command or a tool flag.
 **Check**: Validation runs first on every entry, including struct literals.
-The allowed set is ASCII alphanumeric plus `/`, `-`, `_`, `.`; leading `-`
-and trailing `/` (including bare `/`) are rejected (`BtmCfg::new` strips
-trailing `/` before validation so shell-completed paths still work).
+The allowed set is ASCII alphanumeric plus `/`, `-`, `_`, `.`; leading `-`,
+trailing `/` (including bare `/`), and final `.` or `..` path components
+are rejected (`BtmCfg::new` strips trailing `/` before validation so
+shell-completed paths still work).
 
 ### 1.2 Mountpoint Used as a Path Without a Check
 
